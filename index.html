@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi prospects iColoPrep</title>
+<meta name="robots" content="noindex">
+<meta name="x-search" content="Application de suivi de prospects (mini CRM) pour la prospection par courriel : liste des actions du jour, relances calculées en jours ouvrables, démos, offres de prix et résultats. On cherche, filtre et modifie chaque prospect, on importe ou exporte un fichier Excel, et un tableau de bord montre l'entonnoir de conversion. Sobre, blanc et sarcelle, utilisable sur téléphone.">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--bg2:light-dark(#f3f5f5,#141e21);--ink:light-dark(#14161a,#e5eceb);--mute:light-dark(#5b6168,#9aa7a8);--rule:light-dark(#d9dcdf,#26343a);--tl:light-dark(#0b5d63,#5fb8ba);--tlbg:light-dark(#e3f0f0,#12302f);--red:light-dark(#b3261e,#ff8a80);--redbg:light-dark(#fbe9e7,#3a1a18);--amb:light-dark(#8a5a00,#f0c060);--ambbg:light-dark(#fdf2dc,#33280f);--onTl:light-dark(#fff,#0d1416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(24px,3.4vw,34px)}h2{font-size:22px;margin:28px 0 12px}h3{font-size:18px;margin:18px 0 8px}
+a{color:var(--tl)}
+.scroll{overflow-x:auto}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:44px}
+button:hover{border-color:var(--tl)}
+button.pri{background:var(--tl);border-color:var(--tl);color:var(--onTl);font-weight:600}
+button.sm{min-height:34px;padding:4px 10px;font-size:14px}
+button.link{border:0;background:none;color:var(--tl);padding:4px 6px;min-height:34px;text-decoration:underline}
+button.danger{color:var(--red);border-color:var(--red)}
+:focus-visible{outline:3px solid var(--tl);outline-offset:2px}
+input,select,textarea{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:9px 10px;min-height:44px;font-size:16px;width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+label>input,label>select,label>textarea{margin-top:3px;color:var(--ink)}
+label.chk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);min-height:44px;margin-top:16px}
+label.chk input{width:22px;height:22px;min-height:0}
+header{border-bottom:1px solid var(--rule);background:var(--bg)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0 6px}
+.top h1{flex:1 1 280px}
+.top small{display:block;font:14px Inter,sans-serif;color:var(--mute);margin-top:4px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:12px 14px;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--tl);border-color:var(--tl)}
+nav a b{font-weight:700;background:var(--red);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
+main{padding:20px 0 80px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--bg2);border-radius:12px;padding:14px 16px;border:0;text-align:left;min-height:0}
+.kpi b{display:block;font:700 34px/1 "Libre Caslon Text",serif}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi.red b{color:var(--red)}.kpi.tl b{color:var(--tl)}
+.rows{border-top:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--rule);cursor:pointer}
+.row:hover{background:var(--bg2)}
+.row .n{font-weight:600}
+.row .m{font-size:14px;color:var(--mute)}
+.row .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:20px;background:var(--bg2);color:var(--mute);white-space:nowrap}
+.chip.red{background:var(--redbg);color:var(--red)}.chip.amb{background:var(--ambbg);color:var(--amb)}.chip.tl{background:var(--tlbg);color:var(--tl)}
+.grp{display:flex;align-items:baseline;gap:10px;margin:26px 0 6px}
+.grp h3{margin:0}.grp span{color:var(--mute);font-size:14px}
+.note{background:var(--ambbg);border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}
+.note p{margin:0;flex:1 1 300px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
+.bar>*{flex:1 1 150px}
+.bar .q{flex:3 1 260px}
+.bar button{flex:0 0 auto}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:end;background:var(--tlbg);padding:10px 12px;border-radius:12px;margin-bottom:12px}
+.bulk>*{flex:0 1 200px}
+.bulk strong{flex:1 1 100%;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--rule);white-space:nowrap;cursor:pointer}
+td{padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--bg2)}
+td input[type=checkbox],th input[type=checkbox]{width:20px;height:20px;min-height:0}
+td small{display:block;color:var(--mute)}
+.more{margin:14px auto;display:block}
+.kan{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
+.col{flex:0 0 240px;background:var(--bg2);border-radius:12px;padding:10px;scroll-snap-align:start}
+.col h3{font:600 14px Inter,sans-serif;margin:2px 4px 10px;display:flex;justify-content:space-between}
+.card{background:var(--bg);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer;border:1px solid var(--rule);font-size:14px}
+.card b{display:block;font-size:14.5px}
+.card span{color:var(--mute)}
+.fun{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 92px;gap:8px 12px;align-items:center}
+.fun .tr{background:var(--bg2);border-radius:6px;height:30px;position:relative}
+.fun .tr i{position:absolute;inset:0 auto 0 0;background:var(--tl);border-radius:6px}
+.fun .tr em{position:absolute;left:8px;top:4px;font-style:normal;font-weight:700;color:var(--ink);mix-blend-mode:normal}
+.fun .tr i+em{color:var(--onTl)}
+.fun small{color:var(--mute);font-size:13px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px 32px}
+.wk{display:flex;gap:6px;align-items:end;height:140px;border-bottom:1px solid var(--rule);margin-top:8px}
+.wk div{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%;font-size:12px;color:var(--mute)}
+.wk i{display:block;width:70%;background:var(--tl);border-radius:4px 4px 0 0;min-height:2px}
+.wk b{font-size:13px;color:var(--ink)}
+.wkl{display:flex;gap:6px}.wkl span{flex:1;text-align:center;font-size:12px;color:var(--mute)}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);max-width:none;max-height:none;margin:0 0 0 auto;width:min(720px,100vw);height:100dvh;overflow:auto;box-shadow:-10px 0 40px #0004}
+dialog::backdrop{background:#0008}
+dialog.mid{margin:auto;height:auto;max-height:90dvh;width:min(560px,94vw);border-radius:14px;box-shadow:0 10px 40px #0005}
+.dh{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--rule);padding:14px 18px;z-index:2;display:flex;gap:10px;align-items:start}
+.dh div{flex:1}
+.dh h2{margin:0;font-size:22px}
+.db{padding:6px 18px 110px}
+.df{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--rule);padding:10px 18px;display:flex;gap:8px;flex-wrap:wrap}
+.df .sp{flex:1}
+.qa{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.nx{background:var(--tlbg);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.nx p{margin:0;flex:1 1 220px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px 14px}
+.g .w{grid-column:1/-1}
+fieldset{border:0;padding:0;margin:0}
+legend{font:700 17px "Libre Caslon Text",serif;margin:22px 0 8px;padding:0}
+.log{list-style:none;padding:0;margin:8px 0}
+.log li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px;display:flex;gap:10px}
+.log time{color:var(--mute);font-size:13.5px;flex:0 0 88px}
+.log b{font-weight:600}
+.addlog .lsum{grid-column:1/4}
+.addlog{display:grid;grid-template-columns:140px 170px minmax(0,1fr) auto;gap:8px;align-items:end}
+@media(max-width:620px){.addlog{grid-template-columns:1fr 1fr}.addlog input[type=text],.addlog button,.addlog .lsum,.addlog label:nth-child(3){grid-column:1/-1}}
+.mhost{contain:paint;overflow:auto;border:1px solid var(--rule);border-radius:8px;max-height:65dvh;background:#fff}
+.mcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.mcard{background:var(--bg2);border-radius:12px;padding:12px 14px}.mcard b{display:block}.mcard .qa{margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:50;max-width:92vw}
+.toast[hidden]{display:none}
+.toast button{background:none;color:var(--bg);border-color:var(--bg);min-height:34px;padding:2px 10px}
+.empty{padding:40px 10px;text-align:center;color:var(--mute)}
+.muted{color:var(--mute);font-size:14px}
+.pv{max-height:240px;overflow:auto;font-size:14px;border:1px solid var(--rule);border-radius:8px;padding:8px;margin:10px 0}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.fun{grid-template-columns:minmax(0,110px) minmax(0,1fr) 70px}.row{grid-template-columns:1fr}.row .act{justify-content:flex-start}}
+@media(prefers-reduced-motion:no-preference){.fun .tr i,.wk i{transition:width .3s,height .3s}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Suivi prospects iColoPrep<small id="sub">Chargement des données…</small></h1>
+   <button id="bAdd" class="pri" hidden>+ Nouveau prospect</button>
+   <span id="who" class="muted"></span><button id="bOut" class="sm" hidden>Déconnexion</button>
+  </div>
+  <nav id="nav">
+   <a href="#aujourdhui">Aujourd'hui</a>
+   <a href="#prospects">Prospects</a>
+   <a href="#pipeline">Pipeline</a>
+   <a href="#tableau">Tableau de bord</a>
+   <a href="#journal">Journal</a>
+   <a href="#courriels">Courriels</a>
+   <a href="#outils">Import · export · réglages · compte</a>
+  </nav>
+ </div>
+</header>
+<main class="wrap" id="main"><p class="empty">Chargement…</p></main>
+
+<dialog id="dlg"></dialog>
+<dialog id="dlg2" class="mid"></dialog>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const wd=(s,n)=>{if(!s)return '';const d=pd(s);let k=0;while(k<n){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)k++}return ymd(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const fd=s=>{if(!s)return '';const d=pd(s);return d.getDate()+' '+MOIS[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const maxd=(...a)=>a.filter(Boolean).sort().pop()||'';
+
+const PRIOS=['A – Endoscopie directe','B – Clinique gastro et spécialités','B – Hôpital / adresse générale','C – Infirmières, service à vérifier','D – Association professionnelle','D – Spécialité moins prioritaire','E – Boîte clinique, ne pas solliciter'];
+const RTYPES=['Intéressé',"Demande d'information",'Pas maintenant','Pas intéressé','Mauvais contact – référé','Adresse invalide (rebond)','Réponse automatique / absent'];
+const OUTS=['Gagné (client)','Pas maintenant','Perdu','Ne pas solliciter'];
+const QUALS=['À qualifier','Appel prévu','Contacté','Rendez-vous pris','Relance','Non pertinent','Ne pas contacter'];
+const LCAP=['Non établie','Consentement exprès obtenu','Consentement à vérifier','Désabonné'];
+const ITYPES=['Courriel envoyé','Relance','Appel','Message vocal','Réponse reçue','Démo','Prix / offre envoyé','Note','Autre'];
+const VOLS=['Grand (>150 coloscopies/mois)','Moyen (50–150)','Petit (<50)','Inconnu'];
+const OBJS=['Prix / budget','Solution actuelle satisfaisante','Pas le temps de changer','Approbation requise (direction / achats)','Préoccupation TI / confidentialité','Patients peu technos','Pas le bon interlocuteur','Autre'];
+const LOSS=['Pas de réponse (séquence terminée)','Pas de besoin','Prix / budget','Solution actuelle / concurrent','Pas le bon moment','Décision centralisée (réseau / achats)','Mauvais contact / adresse invalide','Autre'];
+const PROB={'0 – À contacter':0,'1 – Contacté':.03,'2 – A répondu':.1,'3 – Démo planifiée':.25,'4 – Démo faite':.4,'5 – Prix envoyé':.6,'Gagné (client)':1,'Pas maintenant':.05,'Perdu':0,'Ne pas solliciter':0};
+const PROVS=[['AB','AB – Alberta'],['BC','BC – Colombie-Britannique'],['MB','MB – Manitoba'],['NB','NB – Nouveau-Brunswick'],['NL','NL – Terre-Neuve-et-Labrador'],['NS','NS – Nouvelle-Écosse'],['NT','NT – Territoires du Nord-Ouest'],['NU','NU – Nunavut'],['ON','ON – Ontario'],['PE','PE – Île-du-Prince-Édouard'],['QC','QC – Québec'],['SK','SK – Saskatchewan'],['YT','YT – Yukon'],['Canada','Canada (national)'],['Autre','Autre / hors Canada']];
+const STAGES=['0 – À contacter','1 – Contacté','2 – A répondu','3 – Démo planifiée','4 – Démo faite','5 – Prix envoyé','Gagné (client)','Pas maintenant','Perdu','Ne pas solliciter'];
+
+// key, label, type, options, section
+const F=[
+ ['name','Établissement','text',null,'c'],['network','Réseau','text',null,'c'],['priority','Priorité','sel',PRIOS,'c'],
+ ['province','Province','sel',PROVS,'c'],['city','Ville / région','text',null,'c'],['contact','Personne contact','text',null,'c'],
+ ['contactTitle','Titre du contact','text',null,'c'],['decider','Décideur identifié (nom + titre)','bool',null,'c'],['role','Fonction / destinataire','text',null,'c'],['email','Courriel','email',null,'c'],['phone','Téléphone','tel',null,'c'],
+ ['sent','Courriel 1 envoyé','bool',null,'s'],['sentDate',"Date d'envoi du courriel 1",'date',null,'s'],['sentEmail','Courriel 1 utilisé (fichier HTML)','mail',null,'s'],['f1Date','Date relance 1','date',null,'s'],
+ ['f2Date','Date relance 2','date',null,'s'],['callDate','Date appel final','date',null,'s'],
+ ['replied','A répondu','bool',null,'s'],['replyDate','Date de réponse','date',null,'s'],['replyType','Type de réponse','sel',RTYPES,'s'],
+ ['demoDate','Date de la démo','date',null,'s'],['demoDone','Démo faite','bool',null,'s'],
+ ['volume','Volume / taille','sel',VOLS,'s'],['objection','Objection principale','sel',OBJS,'s'],
+ ['priceDate',"Date d'envoi du prix / offre",'date',null,'s'],['priceFU',"Dernière relance de l'offre",'date',null,'s'],['value','Valeur annuelle estimée ($)','num',null,'s'],
+ ['outcome','Résultat','sel',OUTS,'r'],['lossReason','Raison de perte','sel',LOSS,'r'],['recontactDate','Date à recontacter','date',null,'r'],
+ ['remindNote','Prochaine action (manuelle)','text',null,'r'],['remindDate','Date de cette action','date',null,'r'],
+ ['qualification','Qualification','sel',QUALS,'q'],['consent','Autorisation (LCAP)','sel',LCAP,'q'],
+ ['notes','Notes de suivi','area',null,'q'],['source','Source publique (URL)','text',null,'q'],['caution','Note / précautions','text',null,'q'],['researchDate','Date de recherche','date',null,'q']
+];
+const FK=Object.fromEntries(F.map(f=>[f[0],f]));
+const DEF={f1:3,f2:5,call:5,close:5,replyDemo:2,demoPrice:1,price:5,avgValue:0};
+const PTS={A:35,B:20,C:10,D:10,E:0,'Grand (>150 coloscopies/mois)':20,'Moyen (50–150)':12,'Petit (<50)':5,'Intéressé':15,"Demande d'information":8,'Pas intéressé':-25,'Mauvais contact – référé':-5,'Adresse invalide (rebond)':-30};
+function score(p){if(p.outcome==='Perdu'||p.outcome==='Ne pas solliciter'||p.consent==='Désabonné')return 0;if(p.outcome==='Gagné (client)')return 100;
+ let s=(PTS[(p.priority||'').charAt(0)]||0)+(PTS[p.volume]||0)+(p.decider?15:0)+(p.replied||p.replyDate?10:0)+(PTS[p.replyType]||0)+(p.demoDate||p.demoDone?15:0)+(p.priceDate?5:0);return Math.max(0,Math.min(100,s))}
+function temp(p,sc=score(p)){if(p.outcome==='Gagné (client)')return 'Client';if(p.outcome==='Perdu'||p.outcome==='Ne pas solliciter'||p.consent==='Désabonné')return '';return sc>=60?'Chaud':sc>=35?'Tiède':'Froid'}
+const TCLS={Chaud:'red','Tiède':'amb',Froid:'',Client:'tl'};
+let cfg={...DEF};
+let P=new Map(),E=new Map();     // id -> data
+let ready=false,db=null,dl=null;
+const st={tp:'',q:'',stage:'',prio:'',prov:'',alert:'',sort:'next',lim:150,sel:new Set(),jt:''};
+
+function stage(p){
+ if(p.outcome)return p.outcome;
+ if(p.priceDate)return STAGES[5];if(p.demoDone)return STAGES[4];if(p.demoDate)return STAGES[3];
+ if(p.replied||p.replyDate)return STAGES[2];if(p.sent||p.sentDate)return STAGES[1];return STAGES[0];
+}
+function nxt(p){
+ const o=p.outcome;let a='',d='';
+ if(o==='Gagné (client)')a='Client – suivi courant';
+ else if(o==='Perdu'||o==='Ne pas solliciter')a='';
+ else if(o==='Pas maintenant'){a='Recontacter';d=p.recontactDate||''}
+ else if(p.priceDate){a="Relancer l'offre";d=wd(maxd(p.priceDate,p.priceFU),cfg.price)}
+ else if(p.demoDone){a="Envoyer le prix / l'offre";d=p.demoDate?wd(p.demoDate,cfg.demoPrice):''}
+ else if(p.demoDate){a='Faire la démo';d=p.demoDate}
+ else if(p.replied||p.replyDate){a='Planifier la démo';d=p.replyDate?wd(p.replyDate,cfg.replyDemo):''}
+ else if(!(p.sent||p.sentDate))a='Envoyer le 1er courriel';
+ else if(!p.sentDate)a="Saisir la date d'envoi";
+ else if(!p.f1Date){a='Relance 1';d=wd(p.sentDate,cfg.f1)}
+ else if(!p.f2Date){a='Relance 2 (dernière)';d=wd(p.f1Date,cfg.f2)}
+ else if(!p.callDate){a='Appel final';d=wd(p.f2Date,cfg.call)}
+ else{a='Fermer le dossier ou mettre en pause';d=wd(p.callDate,cfg.close)}
+ if(p.remindDate){d=p.remindDate;a=p.remindNote||a||'Rappel'}
+ return{a,d};
+}
+function alertOf(p,n=nxt(p)){
+ if(!n.a||(n.a==='Client – suivi courant'&&!n.d))return '';
+ if(n.a==='Envoyer le 1er courriel'&&!n.d)return 'À faire';
+ if(n.a==="Saisir la date d'envoi")return 'Date manquante';
+ if(!n.d)return 'Date manquante';
+ const t=today();
+ if(n.d<t)return 'En retard';if(n.d===t)return "Aujourd'hui";if(n.d<=addDays(t,7))return 'Cette semaine';return 'Plus tard';
+}
+function lastContact(p){return maxd(p.sentDate,p.f1Date,p.f2Date,p.callDate,p.replyDate,p.demoDone?p.demoDate:'',p.priceDate,p.priceFU)}
+const ACLS={'En retard':'red',"Aujourd'hui":'tl','Cette semaine':'amb','À faire':'amb','Date manquante':''};
+const chip=(t,c)=>t?`<span class="chip ${c||''}">${esc(t)}</span>`:'';
+const stageChip=s=>chip(s,s==='Gagné (client)'?'tl':(s==='Perdu'||s==='Ne pas solliciter')?'':'');
+// quick "done" for a next action
+function doneFor(p,n){
+ const T=today();
+ if(p.remindDate)return{remindDate:'',remindNote:''};
+ switch(n.a){
+  case 'Envoyer le 1er courriel':return{sent:true,sentDate:T};
+  case 'Relance 1':return{f1Date:T};case 'Relance 2 (dernière)':return{f2Date:T};case 'Appel final':return{callDate:T};
+  case "Envoyer le prix / l'offre":return{priceDate:T};case "Relancer l'offre":return{priceFU:T};
+  case 'Faire la démo':return{demoDone:true,demoDate:p.demoDate||T};
+ }return null;
+}
+const doneLbl=n=>({'Envoyer le 1er courriel':'Envoyé','Relance 1':'Relance faite','Relance 2 (dernière)':'Relance faite','Appel final':'Appel fait',"Envoyer le prix / l'offre":'Prix envoyé',"Relancer l'offre":'Relance faite','Faire la démo':'Démo faite'}[n.a]||'Fait');
+
+// ---------- saving ----------
+const LOGD={sentDate:['Courriel envoyé','1er courriel envoyé'],f1Date:['Relance','Relance 1 envoyée'],f2Date:['Relance','Relance 2 envoyée'],callDate:['Appel','Appel final'],replyDate:['Réponse reçue','Réponse reçue'],demoDate:['Démo','Démo planifiée le '],priceDate:['Prix / offre envoyé','Prix / offre envoyé'],priceFU:['Relance',"Relance de l'offre"]};
+function autoLog(o,n){
+ const L=[];const T=today();
+ for(const[k,[t,s]]of Object.entries(LOGD)){if(n[k]&&n[k]!==o[k]){L.push(k==='demoDate'?{d:T,t,s:s+fd(n[k])}:{d:n[k],t,s,...(k==='sentDate'&&n.sentEmail?{em:n.sentEmail}:{})})}}
+ if(n.sentEmail&&n.sentEmail!==o.sentEmail&&!(n.sentDate&&n.sentDate!==o.sentDate)){const x=(n.log||[]).find(e=>e.t==='Courriel envoyé'&&!e.em);if(x)x.em=n.sentEmail;else L.push({d:n.sentDate||T,t:'Courriel envoyé',s:'1er courriel : '+mailName(n.sentEmail),em:n.sentEmail})}
+ if(n.demoDone&&!o.demoDone)L.push({d:n.demoDate&&n.demoDate<=T?n.demoDate:T,t:'Démo',s:'Démo faite'});
+ const rr=L.find(x=>x.s==='Réponse reçue');
+ if(rr&&n.replyType)rr.s+=' : '+n.replyType;
+ else if(n.replyType&&n.replyType!==o.replyType)L.push({d:T,t:'Réponse reçue',s:'Type de réponse : '+n.replyType});
+ if(n.outcome!==o.outcome&&n.outcome)L.push({d:T,t:'Note',s:'Résultat : '+n.outcome+(n.outcome==='Pas maintenant'&&n.recontactDate?' · recontacter le '+fd(n.recontactDate):'')});
+ return L;
+}
+const chains=new Map();
+function write(id,data){
+ const run=()=>db.doc('prospects/'+id).set(data);
+ const p=(chains.get(id)||Promise.resolve()).then(run,run);
+ chains.set(id,p.catch(()=>{}));return p;
+}
+async function save(id,data,opts={}){
+ const old=P.get(id)||{};
+ const n={...data};
+ if(opts.log!==false){const L=autoLog(old,n);if(L.length)n.log=[...(n.log||[]),...L]}
+ n.updatedAt=new Date().toISOString();n.updatedBy=ME;if(n.log)n.log=n.log.map(e=>e.u?e:{...e,u:ME});if(!n.createdAt)n.createdAt=n.updatedAt;
+ P.set(id,n);render();
+ try{await write(id,n);if(opts.undo!==false)toast(opts.msg||'Enregistré',old.name?()=>{P.set(id,old);render();write(id,old)}:()=>{P.delete(id);render();db.doc('prospects/'+id).delete()})}
+ catch(e){P.set(id,old);render();toast(errMsg(e))}
+}
+const errMsg=e=>e&&/JWT|auth|permission|policy/i.test(e.message||'')?"Session expirée ou accès refusé : reconnectez-vous.":"Échec de l'enregistrement. Vérifiez la connexion Internet et réessayez.";
+let tT;
+function toast(msg,undo){
+ const t=$('#toast');const dg=document.querySelector('dialog[open]');(dg||document.body).append(t);t.innerHTML='<span></span>'+(undo?'<button>Annuler</button>':'');t.firstChild.textContent=msg;t.hidden=false;
+ if(undo)t.querySelector('button').onclick=()=>{t.hidden=true;undo()};
+ clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,6000);
+}
+function quick(id,patch,msg){const p=P.get(id);if(!p||!patch)return;save(id,{...p,...patch},{msg})}
+
+// ---------- views ----------
+function list(){return[...P.entries()].map(([id,p])=>{const n=nxt(p),sc=score(p);return{id,p,n,s:stage(p),al:alertOf(p,n),lc:lastContact(p),sc,tp:temp(p,sc)}})}
+function rowHTML(r,showDone=true){
+ const dn=showDone&&doneFor(r.p,r.n);
+ return `<div class="row" data-id="${esc(r.id)}"><div><div class="n">${esc(r.p.name)}</div><div class="m">${chip(r.tp,TCLS[r.tp])} ${esc([r.p.city,r.p.province].filter(Boolean).join(', '))} · ${esc(r.s)}${r.lc?' · dernier contact '+fd(r.lc):''}</div></div>
+ <div class="act">${chip(r.n.a,'tl')} ${r.n.d?`<span class="m">${fd(r.n.d)}</span>`:''} ${chip(r.al,ACLS[r.al])}${dn?` <button class="sm" data-done="${esc(r.id)}">${doneLbl(r.n)}</button>`:''}</div></div>`;
+}
+function vToday(){
+ const L=list(),t=today();
+ const g=k=>L.filter(r=>r.al===k).sort((a,b)=>(a.n.d||'').localeCompare(b.n.d||'')||(a.p.priority||'').localeCompare(b.p.priority||''));
+ const late=g('En retard'),tod=g("Aujourd'hui"),wk=g('Cette semaine'),todo=g('À faire'),miss=L.filter(r=>r.n.a==="Saisir la date d'envoi"),miss2=L.filter(r=>r.al==='Date manquante'&&r.n.a!=="Saisir la date d'envoi");
+ const sec=(h,arr,sub)=>arr.length?`<div class="grp"><h3>${h}</h3><span>${arr.length} ${sub||''}</span></div><div class="rows">${arr.map(r=>rowHTML(r)).join('')}</div>`:'';
+ const k=(n,l,c,go)=>`<button class="kpi ${c}" data-go="${go}"><b>${n}</b><span>${l}</span></button>`;
+ return `<div class="kpis">${k(late.length,'en retard','red','late')}${k(tod.length,"à faire aujourd'hui",'tl','today')}${k(wk.length,'dans les 7 prochains jours','','week')}${k(L.filter(r=>r.s.startsWith('2')||r.s.startsWith('3')||r.s.startsWith('4')||r.s.startsWith('5')).length,'en discussion (réponse à prix)','','hot')}</div>
+ ${miss.length?`<div class="note"><p><b>${miss.length} prospects</b> ont reçu le 1er courriel, mais sans date d'envoi. Sans cette date, l'app ne peut pas calculer les relances.</p><button class="pri" data-bulkmiss>Inscrire la date d'envoi</button></div>`:''}
+ ${sec('En retard',late)}${sec("Aujourd'hui",tod)}${sec('Cette semaine',wk)}${sec('Date de suivi manquante',miss2,'à compléter')}${sec('À contacter pour la première fois',todo.slice(0,30),todo.length>30?'(30 premiers)':'')}
+ ${!late.length&&!tod.length&&!wk.length&&!todo.length?'<p class="empty">Rien à faire pour le moment.</p>':''}`;
+}
+function filtered(){
+ const q=st.q.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+ let L=list().filter(r=>(!st.stage||r.s===st.stage)&&(!st.prio||(r.p.priority||'').startsWith(st.prio))&&(!st.prov||r.p.province===st.prov)&&(!st.alert||r.al===st.alert)&&(!st.tp||r.tp===st.tp));
+ if(q)L=L.filter(r=>[r.id,r.p.name,r.p.network,r.p.city,r.p.email,r.p.contact,r.p.role,r.p.notes,r.p.phone].join(' ').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').includes(q));
+ const S={next:(a,b)=>(a.n.d||'9').localeCompare(b.n.d||'9'),name:(a,b)=>(a.p.name||'').localeCompare(b.p.name||'','fr'),prio:(a,b)=>(a.p.priority||'Z').localeCompare(b.p.priority||'Z')||(a.p.name||'').localeCompare(b.p.name||'','fr'),stage:(a,b)=>STAGES.indexOf(b.s)-STAGES.indexOf(a.s),score:(a,b)=>b.sc-a.sc,last:(a,b)=>(a.lc||'0').localeCompare(b.lc||'0'),id:(a,b)=>a.id.localeCompare(b.id)};
+ return L.sort(S[st.sort]||S.next);
+}
+const opt=(arr,v,first)=>(first!=null?`<option value="">${esc(first)}</option>`:'')+arr.map(o=>{const[val,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}"${val===v?' selected':''}>${esc(l)}</option>`}).join('');
+function vList(){
+ const provs=[...new Set([...P.values()].map(p=>p.province).filter(Boolean))].sort();
+ const L=filtered(),shown=L.slice(0,st.lim);
+ return `<div class="bar"><label class="q">Rechercher<input id="q" type="search" value="${esc(st.q)}" placeholder="Nom, ville, courriel, notes…"></label>
+ <label>Étape<select id="fStage">${opt(STAGES,st.stage,'Toutes')}</select></label>
+ <label>Priorité<select id="fPrio"><option value="">Toutes</option>${['A','B','C','D','E'].map(x=>`<option${x===st.prio?' selected':''}>${x}</option>`).join('')}</select></label>
+ <label>Province<select id="fProv">${opt([...PROVS,...provs.filter(x=>!PROVS.some(p=>p[0]===x))],st.prov,'Toutes')}</select></label>
+ <label>Température<select id="fTp">${opt(['Chaud','Tiède','Froid','Client'],st.tp,'Toutes')}</select></label>
+ <label>Suivi<select id="fAl">${opt(['En retard',"Aujourd'hui",'Cette semaine','Plus tard','À faire','Date manquante'],st.alert,'Tous')}</select></label>
+ <label>Trier par<select id="fSort">${[['next','Prochaine date'],['score','Score (plus chaud en premier)'],['prio','Priorité'],['name','Nom'],['stage','Étape la plus avancée'],['last','Dernier contact (plus ancien)'],['id','Numéro']].map(([v,l])=>`<option value="${v}"${v===st.sort?' selected':''}>${l}</option>`).join('')}</select></label></div>
+ ${st.sel.size?bulkHTML():''}
+ <p class="muted">${L.length} prospect${L.length>1?'s':''}${L.length!==P.size?' sur '+P.size:''}</p>
+ <div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="selAll" aria-label="Tout sélectionner" ${L.length&&L.every(r=>st.sel.has(r.id))?'checked':''}></th><th>Établissement</th><th>Score</th><th>Étape</th><th>Prochaine action</th><th>Date</th><th>Dernier contact</th></tr></thead>
+ <tbody>${shown.map(r=>`<tr data-id="${esc(r.id)}"><td><input type="checkbox" data-sel="${esc(r.id)}" aria-label="Sélectionner" ${st.sel.has(r.id)?'checked':''}></td><td><b>${esc(r.p.name)}</b><small>${esc([r.p.city,r.p.province].filter(Boolean).join(', '))}</small></td><td>${r.sc} ${chip(r.tp,TCLS[r.tp])}<small>Prio. ${esc((r.p.priority||'').charAt(0))}</small></td><td>${esc(r.s)}</td><td>${esc(r.n.a)}</td><td>${r.n.d?fd(r.n.d):''} ${chip(r.al,ACLS[r.al])}</td><td>${r.lc?fd(r.lc)+' <small>il y a '+diff(r.lc,today())+' j</small>':''}</td></tr>`).join('')}</tbody></table></div>
+ ${L.length>st.lim?`<button class="more" id="more">Afficher ${Math.min(150,L.length-st.lim)} de plus</button>`:''}${!L.length?'<p class="empty">Aucun prospect ne correspond.</p>':''}`;
+}
+const BULKF=[['sentDate',"Date d'envoi du courriel 1",'date'],['f1Date','Date relance 1','date'],['f2Date','Date relance 2','date'],['priority','Priorité','sel',PRIOS],['outcome','Résultat','sel',OUTS],['qualification','Qualification','sel',QUALS],['sentEmail','Courriel 1 utilisé','mail']];
+function bulkHTML(){
+ return `<div class="bulk"><strong>${st.sel.size} sélectionné${st.sel.size>1?'s':''}</strong>
+ <label>Champ à modifier<select id="bkF">${BULKF.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+ <label>Nouvelle valeur<span id="bkV"><input type="date" id="bkVal" value="${today()}"></span></label>
+ <button class="pri" id="bkGo">Appliquer</button><button id="bkClr">Désélectionner</button></div>`;
+}
+function vPipe(){
+ const L=list();
+ return `<p class="muted">Cliquez une fiche pour l'ouvrir. L'étape avance toute seule quand vous inscrivez une réponse, une démo ou un prix.</p><div class="kan">${STAGES.map(s=>{const c=L.filter(r=>r.s===s).sort((a,b)=>(a.n.d||'9').localeCompare(b.n.d||'9'));
+ return `<section class="col"><h3><span>${esc(s)}</span><span>${c.length}</span></h3>${c.slice(0,60).map(r=>`<div class="card" data-id="${esc(r.id)}"><b>${esc(r.p.name)}</b><span>${esc(r.p.city||'')}${r.n.a?' · '+esc(r.n.a):''}${r.n.d?' · '+fd(r.n.d):''}</span> ${r.al==='En retard'?chip('En retard','red'):''}</div>`).join('')}${c.length>60?`<p class="muted">+${c.length-60} autres (voir Prospects)</p>`:''}</section>`}).join('')}</div>`;
+}
+function vDash(){
+ const L=list(),ps=L.map(r=>r.p);
+ const sent=ps.filter(p=>p.sent||p.sentDate),rep=ps.filter(p=>p.replied||p.replyDate),dp=ps.filter(p=>p.demoDate||p.demoDone),dd=ps.filter(p=>p.demoDone),pr=ps.filter(p=>p.priceDate),won=ps.filter(p=>p.outcome==='Gagné (client)');
+ const steps=[['Prospects',ps.length],['Courriel envoyé',sent.length],['Ont répondu',rep.length],['Démo planifiée',dp.length],['Démo faite',dd.length],['Prix envoyé',pr.length],['Clients gagnés',won.length]];
+ const mx=Math.max(1,ps.length);
+ const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+ const fun=steps.map(([l,n],i)=>`<div>${l}</div><div class="tr"><i style="width:${n/mx*100}%"></i><em style="color:${n/mx>.12?'var(--onTl)':'var(--ink)'};left:${n/mx>.12?8:`calc(${n/mx*100}% + 8px)`}">${n}</em></div><small>${i?pct(n,steps[i-1][1])+' de l\'étape préc.':''}</small>`).join('');
+ const rt=rep.filter(p=>p.replyDate&&p.sentDate).map(p=>diff(p.sentDate,p.replyDate));
+ const avg=rt.length?Math.round(rt.reduce((a,b)=>a+b,0)/rt.length)+' j':'–';
+ const vv=p=>+p.value||+cfg.avgValue||0;const val=won.reduce((a,p)=>a+vv(p),0),pipeVal=Math.round(ps.filter(p=>p.outcome!=='Gagné (client)').reduce((a,p)=>a+vv(p)*(PROB[stage(p)]||0),0));const hot=L.filter(r=>r.tp==='Chaud').length;
+ const by=(key,f)=>{const g={};for(const r of L){const k=f(r.p)||'—';(g[k]??=[]).push(r.p)}return Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0]))};
+ const tbl=(title,rows)=>`<div><h3>${title}</h3><div class="scroll"><table><thead><tr><th></th><th>Prosp.</th><th>Envoyés</th><th>Réponses</th><th>Démos</th><th>Gagnés</th></tr></thead><tbody>${rows.map(([k,a])=>{const s=a.filter(p=>p.sent||p.sentDate).length,r=a.filter(p=>p.replied||p.replyDate).length;return `<tr style="cursor:default"><td><b>${esc(k)}</b></td><td>${a.length}</td><td>${s}</td><td>${r} <small>${pct(r,s)}</small></td><td>${a.filter(p=>p.demoDone).length}</td><td>${a.filter(p=>p.outcome==='Gagné (client)').length}</td></tr>`}).join('')}</tbody></table></div></div>`;
+ // weekly activity
+ const wks=[];const t=pd(today());const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
+ for(let i=7;i>=0;i--){const s=new Date(mon);s.setDate(mon.getDate()-7*i);wks.push(ymd(s))}
+ const cnt=wks.map(()=>0);for(const p of ps)for(const e of p.log||[]){if(!e.d||e.t==='Note')continue;for(let i=wks.length-1;i>=0;i--)if(e.d>=wks[i]){if(i<wks.length-1||e.d<=addDays(wks[i],6))cnt[i]++;break}}
+ const cm=Math.max(1,...cnt);
+ return `<h2 style="margin-top:4px">Taux de réponse : ${pct(rep.length,sent.length)} des courriels envoyés</h2>
+ <div class="kpis">${[[sent.length,'courriels envoyés'],[rep.length,'réponses'],[dd.length,'démos faites'],[won.length,'clients gagnés'],[avg,'délai moyen de réponse'],[val?val.toLocaleString('fr-CA')+' $':'–','valeur gagnée par an'],[pipeVal?pipeVal.toLocaleString('fr-CA')+' $':'–','valeur pondérée du pipeline'],[hot,'prospects chauds']].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
+ <h3>Entonnoir de conversion</h3><div class="fun">${fun}</div>
+ <h3>Activité par semaine (courriels, relances, appels, démos)</h3><div class="wk">${cnt.map(c=>`<div><b>${c||''}</b><i style="height:${c/cm*100}%"></i></div>`).join('')}</div><div class="wkl">${wks.map(w=>`<span>${fd(w)}</span>`).join('')}</div>
+ <div class="two">${tbl('Par province',by('prov',p=>p.province))}${tbl('Par priorité',by('prio',p=>(p.priority||'').charAt(0)))}</div>
+ ${[['Objections entendues','objection'],['Raisons de perte','lossReason'],['Types de réponse','replyType']].map(([t,k])=>{const g={};for(const p of ps)if(p[k])g[p[k]]=(g[p[k]]||0)+1;const e=Object.entries(g).sort((a,b)=>b[1]-a[1]);const m=Math.max(1,...e.map(x=>x[1]));return `<h3>${t}</h3>`+(e.length?`<div class="fun">${e.map(([a,n])=>`<div>${esc(a)}</div><div class="tr"><i style="width:${n/m*100}%"></i><em style="color:var(--onTl)">${n}</em></div><small></small>`).join('')}</div>`:'<p class="muted">Rien d\'inscrit pour le moment.</p>')}).join('')}<p class="muted">Valeur pondérée = valeur annuelle (ou la valeur moyenne des réglages) × probabilité de l'étape : contacté 3 %, a répondu 10 %, démo planifiée 25 %, démo faite 40 %, prix envoyé 60 %, pas maintenant 5 %.</p>`;
+}
+function vJournal(){
+ const all=[];for(const[id,p]of P)for(const e of p.log||[])all.push({id,name:p.name,...e});
+ const L=all.filter(e=>!st.jt||e.t===st.jt).sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+ return `<div class="bar"><label>Type d'interaction<select id="fJt">${opt(ITYPES,st.jt,'Tous')}</select></label></div>
+ <p class="muted">${L.length} interaction${L.length>1?'s':''}. Les dates inscrites dans les fiches s'ajoutent ici toutes seules.</p>
+ <ul class="log">${L.slice(0,400).map(e=>`<li data-id="${esc(e.id)}" style="cursor:pointer"><time>${fd(e.d)}</time><div><b>${esc(e.name)}</b> · ${esc(e.t)}${e.u?` <span class="muted">par ${esc(e.u.split('@')[0])}</span>`:''}<br>${esc(e.s)}${e.em?` <button class="link" data-em="${esc(e.em)}">Voir le courriel</button>`:''}</div></li>`).join('')||'<li>Aucune interaction pour le moment.</li>'}</ul>`;
+}
+function mailOpts(){return[...E.entries()].sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||'')).map(([id,m])=>[id,(m.name||'Sans nom')+(m.date?' ('+fd(m.date)+')':'')])}
+function mailName(id){const m=E.get(id);return m?m.name||'Sans nom':'courriel supprimé'}
+function mailUse(id){let n=0;for(const p of P.values())if(p.sentEmail===id||(p.log||[]).some(e=>e.em===id))n++;return n}
+function vMails(){
+ const L=[...E.entries()].sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+ return `<h2 style="margin-top:4px">Courriels envoyés</h2><p>Gardez ici le fichier HTML de chaque courriel envoyé. Liez-le ensuite à un prospect (champ « Courriel 1 utilisé » de la fiche, ou « Courriel joint » dans son journal), ou à plusieurs d'un coup avec la sélection multiple de l'onglet Prospects.</p>
+ <form id="mF" class="note" style="background:var(--tlbg);display:block"><h3 style="margin-top:0">Ajouter un courriel</h3><div class="g">
+ <label>Fichier HTML<input type="file" id="mFile" accept=".html,.htm,text/html"></label><label>Nom (ex. : Courriel 1, version déc. 2026)<input id="mName" required></label>
+ <label>Objet du courriel<input id="mSubj"></label><label>Date d'envoi<input type="date" id="mDate" value="${today()}"></label>
+ <label class="w">Ou collez le code HTML ici<textarea id="mHtml" placeholder="&lt;html&gt;…"></textarea></label></div>
+ <div class="qa"><button class="pri">Enregistrer le courriel</button></div></form>
+ ${L.length?`<div class="mcards">${L.map(([id,m])=>`<div class="mcard"><b>${esc(m.name||'Sans nom')}</b><span class="muted">${esc(m.subject||'')}${m.date?' · envoyé le '+fd(m.date):''} · lié à ${mailUse(id)} prospect${mailUse(id)>1?'s':''} · ${Math.round((m.html||'').length/1024)} Ko</span>
+ <div class="qa"><button class="sm" data-em="${esc(id)}">Aperçu</button><button class="sm" data-mdl="${esc(id)}">Télécharger</button><button class="sm danger" data-mdel="${esc(id)}">Supprimer</button></div></div>`).join('')}</div>`:'<p class="empty">Aucun courriel enregistré pour le moment.</p>'}`;
+}
+function bindMails(){
+ $('#mFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();$('#mHtml').value=t;if(!$('#mName').value)$('#mName').value=f.name.replace(/\.html?$/i,'');const m=/<title[^>]*>([\s\S]*?)<\/title>/i.exec(t);if(m&&!$('#mSubj').value)$('#mSubj').value=new DOMParser().parseFromString(m[1],'text/html').body.textContent.trim()};
+ $('#mF').onsubmit=async e=>{e.preventDefault();const html=$('#mHtml').value;const name=$('#mName').value.trim();
+  if(!html.trim()){toast('Choisissez un fichier HTML ou collez le code');return}if(!name){$('#mName').focus();return}
+  if(html.length>240000){toast('Fichier trop lourd (plus de 240 Ko) : les images intégrées doivent être des liens web plutôt que des images collées.');return}
+  const id='M'+Date.now().toString(36);const doc={name,subject:$('#mSubj').value.trim(),date:$('#mDate').value,html,createdAt:new Date().toISOString(),...(typeof ME!=='undefined'&&ME?{by:ME}:{})};
+  try{await db.doc('emails/'+id).set(doc);E.set(id,doc);$('#mF').reset();$('#mHtml').value='';render();toast('Courriel enregistré')}catch(err){toast(errMsg(err))}};
+}
+let DP=null;
+function loadDP(){return DP||(DP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js';s.onload=()=>res(window.DOMPurify);s.onerror=()=>{DP=null;rej()};document.head.append(s)}))}
+async function showMail(id){
+ const m=E.get(id),d=$('#dlg2');if(!m){toast('Ce courriel a été supprimé');return}
+ d.innerHTML=`<div class="dh"><div><h2>${esc(m.name||'')}</h2><div class="muted">${esc(m.subject||'')}${m.date?' · '+fd(m.date):''}</div></div><button class="sm" id="mClose">Fermer</button></div><div class="db" style="padding-bottom:18px"><div class="mhost"><div id="mShadow"></div></div></div>`;
+ $('#mClose').onclick=()=>d.close();if(!d.open)d.showModal();
+ const host=$('#mShadow'),root=host.attachShadow({mode:'open'});
+ try{const P2=await loadDP();const dom=P2.sanitize(m.html||'',{WHOLE_DOCUMENT:true,RETURN_DOM:true,FORBID_TAGS:['form','input','button','select','textarea'],FORBID_ATTR:['action']});
+  const st=document.createElement('style');st.textContent=':host{display:block;color:#000;background:#fff}';root.append(st,dom)}
+ catch{const t=new DOMParser().parseFromString(m.html||'','text/html').body.textContent;const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;color:#000;padding:12px';pre.textContent=t;root.append(pre)}
+}
+document.addEventListener('click',async e=>{
+ const v=e.target.closest('[data-em]');if(v){e.preventDefault();e.stopPropagation();showMail(v.dataset.em);return}
+ const g=e.target.closest('[data-mdl]');if(g){const m=E.get(g.dataset.mdl);if(!m)return;if(!dl){toast("Le téléchargement n'est pas offert ici");return}try{await dl.save({filename:(m.name||'courriel').replace(/[^\w\- ]+/g,'_')+'.html',data:m.html||''})}catch(err){toast(err&&err.code==='declined'?'Téléchargement annulé':'Échec du téléchargement')}return}
+ const x=e.target.closest('[data-mdel]');if(x){if(x.dataset.c!=='1'){x.dataset.c='1';x.textContent='Confirmer';return}const id=x.dataset.mdel;try{await db.doc('emails/'+id).delete();E.delete(id);render();toast('Courriel supprimé')}catch(err){toast(errMsg(err))}}
+},true);
+function vTools(){
+ return `<h2 style="margin-top:4px">Importer des prospects</h2>
+ <p>Choisissez n'importe quel fichier Excel (.xlsx, .xls) ou CSV de clients. Vous associez ensuite ses colonnes aux champs de l'app, puis vous voyez un aperçu avant d'importer. Un prospect déjà présent (même courriel) est mis à jour au lieu d'être dupliqué, et seules les cases remplies du fichier remplacent les valeurs existantes.</p>
+ <label style="max-width:420px">Fichier<input type="file" id="imp" accept=".xlsx,.xls,.csv"></label><div id="impOut"></div>
+ <h2>Exporter</h2><p>Téléchargez tous les prospects, avec l'étape, la prochaine action et le journal, dans un classeur Excel.</p>
+ <div class="qa"><button class="pri" id="exp">Télécharger en Excel</button><button id="cpy">Copier pour coller dans Excel</button></div>
+ <h2>Délais de relance (jours ouvrables)</h2><p class="muted">Utilisés pour calculer la date de la prochaine action. Les fins de semaine sont sautées; les jours fériés ne le sont pas.</p>
+ <div class="g" style="max-width:720px">${[['f1','Relance 1 après le 1er courriel'],['f2','Relance 2 après la relance 1'],['call','Appel final après la relance 2'],['close','Fermer le dossier après l\'appel final'],['replyDemo','Planifier la démo après une réponse'],['demoPrice','Envoyer le prix après la démo'],['price',"Relancer l'offre après l'envoi du prix"]].map(([k,l])=>`<label>${l}<input type="number" min="0" max="60" data-cfg="${k}" value="${cfg[k]}"></label>`).join('')}</div>
+ <h2>Valeur des ventes</h2><div class="g" style="max-width:720px"><label>Valeur annuelle moyenne d'un client ($)<input type="number" min="0" data-cfg="avgValue" value="${cfg.avgValue||''}" placeholder="Ex. 6000"></label></div><p class="muted">Utilisée quand la valeur d'un prospect n'est pas inscrite.</p>
+ <div class="qa"><button class="pri" id="cfgSave">Enregistrer les délais</button></div>
+ <h2>Mon compte</h2><p>Connecté : <b>${esc(ME)}</b>. Changez ici le mot de passe temporaire reçu.</p>
+ <div class="g" style="max-width:720px"><label>Nouveau mot de passe (8 caractères ou plus)<input type="password" id="pw1" autocomplete="new-password"></label><label>Confirmer<input type="password" id="pw2" autocomplete="new-password"></label></div>
+ <div class="qa"><button class="pri" id="pwGo">Changer mon mot de passe</button></div>`;
+}
+const VIEWS={courriels:vMails,aujourdhui:vToday,prospects:vList,pipeline:vPipe,tableau:vDash,journal:vJournal,outils:vTools};
+function route(){const h=location.hash.slice(1);return VIEWS[h]?h:'aujourdhui'}
+function render(){
+ if(!ready)return;
+ const r=route();
+ document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+r));
+ const late=list().filter(x=>x.al==='En retard').length;
+ const na=$('nav a[href="#aujourdhui"]');na.innerHTML="Aujourd'hui"+(late?`<b>${late}</b>`:'');
+ $('#sub').textContent=`${P.size} prospects · ${new Date().toLocaleDateString('fr-CA',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}`;
+ const m=$('#main'),ae=document.activeElement,aid=ae&&ae.id,pos=ae&&ae.selectionStart;
+ if(r==='courriels'&&m.dataset.v==='courriels'&&(m.querySelector('#mHtml')?.value||m.querySelector('#mName')?.value))return;
+ if(r==='outils'&&m.dataset.v==='outils'&&m.querySelector('#impOut')?.innerHTML)return; // keep import preview
+ m.dataset.v=r;m.innerHTML=VIEWS[r]();
+ if(aid&&m.querySelector('#'+aid)){const el=$('#'+aid);el.focus();try{if(pos!=null)el.setSelectionRange(pos,pos)}catch{}}
+ if(r==='prospects')bindList();
+ if(r==='outils')bindTools();
+ if(r==='courriels')bindMails();
+}
+addEventListener('hashchange',()=>{scrollTo(0,0);render()});
+
+// events
+$('#main').addEventListener('click',e=>{
+ const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const p=P.get(d.dataset.done);quick(d.dataset.done,doneFor(p,nxt(p)),'Fait : '+p.name);return}
+ if(e.target.closest('input,select,label,button:not(.kpi)'))return;
+ const g=e.target.closest('[data-go]');if(g){const v=g.dataset.go;Object.assign(st,{stage:'',prio:'',prov:'',q:'',alert:v==='late'?'En retard':v==='today'?"Aujourd'hui":v==='week'?'Cette semaine':''});if(v==='hot'){st.alert='';st.stage=''}location.hash='prospects';if(v==='hot'){st.sort='stage'}render();return}
+ const r=e.target.closest('[data-id]');if(r)openP(r.dataset.id);
+});
+$('#main').addEventListener('click',e=>{if(e.target.closest('[data-bulkmiss]')){st.sel=new Set(list().filter(r=>r.n.a==="Saisir la date d'envoi").map(r=>r.id));Object.assign(st,{stage:'',prio:'',prov:'',q:'',alert:'Date manquante'});location.hash='prospects';render();setTimeout(()=>$('#bkVal')?.focus(),50)}});
+function bindList(){
+ const on=(id,k,ev='change')=>{const el=$('#'+id);el&&el.addEventListener(ev,()=>{st[k]=el.value;st.lim=150;render()})};
+ on('q','q','input');on('fStage','stage');on('fPrio','prio');on('fProv','prov');on('fAl','alert');on('fTp','tp');on('fSort','sort');
+ $('#more')?.addEventListener('click',()=>{st.lim+=150;render()});
+ $('#selAll')?.addEventListener('change',e=>{const L=filtered();L.forEach(r=>e.target.checked?st.sel.add(r.id):st.sel.delete(r.id));render()});
+ document.querySelectorAll('[data-sel]').forEach(c=>c.addEventListener('change',()=>{c.checked?st.sel.add(c.dataset.sel):st.sel.delete(c.dataset.sel);render()}));
+ const bf=$('#bkF');if(bf){bf.addEventListener('change',()=>{const f=BULKF.find(x=>x[0]===bf.value);$('#bkV').innerHTML=f[2]==='date'?`<input type="date" id="bkVal" value="${today()}">`:`<select id="bkVal">${opt(f[2]==='mail'?mailOpts():f[3],'','(vide)')}</select>`});
+  $('#bkClr').onclick=()=>{st.sel.clear();render()};
+  $('#bkGo').onclick=async()=>{const k=bf.value,v=$('#bkVal').value,ids=[...st.sel];const b=$('#bkGo');b.disabled=true;let ok=0;
+   for(const id of ids){const p=P.get(id);if(!p)continue;const n={...p,[k]:v};if(k==='sentDate'&&v)n.sent=true;try{await save(id,n,{undo:false});ok++}catch{}b.textContent=ok+' / '+ids.length;await new Promise(r=>setTimeout(r,120))}
+   st.sel.clear();render();toast(ok+' prospects mis à jour')}}
+}
+$('#nav').addEventListener('click',e=>{if(e.target.closest('a'))st.sel.clear()});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.target.closest('input,textarea,select')){e.preventDefault();location.hash='prospects';setTimeout(()=>$('#q')?.focus(),30)}});
+
+// ---------- prospect panel ----------
+const dlg=$('#dlg');let curId=null;
+function field([k,l,t,o]){
+ const v=null;const id='f_'+k;
+ if(t==='bool')return `<label class="chk"><input type="checkbox" id="${id}" data-k="${k}"> ${esc(l)}</label>`;
+ if(t==='sel')return `<label>${esc(l)}<select id="${id}" data-k="${k}">${opt(o,'','—')}</select></label>`;
+ if(t==='mail')return `<label>${esc(l)}<select id="${id}" data-k="${k}">${opt(mailOpts(),'','—')}</select></label>`;
+ if(t==='area')return `<label class="w">${esc(l)}<textarea id="${id}" data-k="${k}"></textarea></label>`;
+ return `<label${k==='name'||k==='remindNote'?' class="w"':''}>${esc(l)}<input id="${id}" data-k="${k}" type="${t==='num'?'number':t==='date'?'date':t==='email'?'email':t==='tel'?'tel':'text'}"${k==='name'?' required':''}${k==='province'?'':''}></label>`;
+}
+const SEC={c:'Coordonnées',s:'Suivi de la prospection',r:'Résultat et rappels',q:'Qualification et recherche'};
+function openP(id){
+ curId=id;const p=id?P.get(id):{sent:false};
+ if(id&&!p)return;
+ const n=nxt(p),dn=id&&doneFor(p,n);
+ dlg.innerHTML=`<form method="dialog" id="pf" novalidate><div class="dh"><div><h2>${id?esc(p.name):'Nouveau prospect'}</h2><div class="muted">${id?esc(id)+' · '+esc(stage(p))+' · score '+score(p)+' '+chip(temp(p),TCLS[temp(p)]):''}</div></div><button type="button" class="sm" id="pClose" aria-label="Fermer">Fermer</button></div>
+ <div class="db">${id&&n.a?`<div class="nx"><p>Prochaine action : <b>${esc(n.a)}</b>${n.d?' · '+fd(n.d):''} ${chip(alertOf(p,n),ACLS[alertOf(p,n)])}</p>${dn?`<button type="button" class="pri sm" id="pDone">${doneLbl(n)} aujourd'hui</button>`:''}</div>`:''}
+ ${id?`<div class="qa" id="qa">${[['sent','Courriel envoyé'],['fu','Relance faite'],['rep','Réponse reçue'],['demo','Démo planifiée…'],['demod','Démo faite'],['price','Prix envoyé'],['won','Gagné'],['later','Pas maintenant…'],['lost','Perdu']].map(([k,l])=>`<button type="button" class="sm" data-q="${k}">${l}</button>`).join('')}</div>`:''}
+ ${Object.entries(SEC).map(([s,t])=>`<fieldset><legend>${t}</legend><div class="g">${F.filter(f=>f[4]===s).map(field).join('')}</div></fieldset>`).join('')}
+ <p id="srcL" class="muted"></p>
+ ${id?`<fieldset><legend>Journal des interactions</legend><div class="addlog"><label>Date<input type="date" id="lD" value="${today()}"></label><label>Type<select id="lT">${opt(ITYPES,'Note')}</select></label><label>Courriel joint<select id="lM">${opt(mailOpts(),'','(aucun)')}</select></label><label class="lsum">Résumé<input type="text" id="lS" placeholder="Ex. : laissé un message à la réception"></label><button type="button" id="lAdd">Ajouter</button></div>
+ <ul class="log" id="logL">${[...(p.log||[])].map((e,i)=>({...e,i})).sort((a,b)=>(b.d||'').localeCompare(a.d||'')).map(e=>`<li><time>${fd(e.d)}</time><div><b>${esc(e.t)}</b> · ${esc(e.s)}${e.em?` <button type="button" class="link" data-em="${esc(e.em)}">Voir le courriel</button>`:''}${e.u?` <span class="muted">(${esc(e.u.split('@')[0])})</span>`:''}</div><button type="button" class="link" data-dl="${e.i}" aria-label="Supprimer">×</button></li>`).join('')||'<li class="muted">Rien encore.</li>'}</ul></fieldset>`:''}
+ </div><div class="df"><button type="submit" class="pri" id="pSave">Enregistrer</button><button type="button" id="pCancel">Annuler</button><span class="sp"></span>${id?'<button type="button" class="danger" id="pDel">Supprimer</button>':''}</div></form>`;
+ for(const[k,,t]of F){const el=$('#f_'+k);if(!el)continue;if(t==='bool')el.checked=!!p[k];else{if(t==='sel'&&p[k]&&![...el.options].some(o=>o.value===p[k]))el.add(new Option(p[k],p[k]));el.value=p[k]??''}}
+ const sl=$('#srcL');if(p.source&&/^https:\/\//.test(p.source)){sl.innerHTML='Source : <a target="_blank" rel="noopener"></a>';sl.querySelector('a').href=p.source;sl.querySelector('a').textContent=p.source.slice(0,80)}
+ if(!dlg.open)dlg.showModal();dlg.scrollTop=0;dlg.querySelector('.db').scrollTop=0;
+ if(!id)setTimeout(()=>$('#f_name').focus(),30);
+ bindPanel(p);
+}
+function formData(base){
+ const n={...base};
+ for(const[k,,t]of F){const el=$('#f_'+k);if(!el)continue;n[k]=t==='bool'?el.checked:t==='num'?(el.value===''?'':+el.value):el.value.trim()}
+ if(n.sentDate)n.sent=true;if(n.replyDate)n.replied=true;
+ return n;
+}
+const setF=(k,v)=>{const el=$('#f_'+k);if(!el)return;if(el.type==='checkbox')el.checked=v;else el.value=v};
+function bindPanel(p){
+ const close=()=>dlg.close();
+ $('#pClose').onclick=close;$('#pCancel').onclick=close;
+ $('#pf').onsubmit=e=>{e.preventDefault();submit()};
+ const T=today();
+ $('#pDone')?.addEventListener('click',()=>{const d=doneFor(p,nxt(p));for(const k in d)setF(k,d[k]);submit()});
+ $('#qa')?.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q,v=x=>$('#f_'+x).value;
+  if(k==='sent'){setF('sent',true);setF('sentDate',v('sentDate')||T)}
+  if(k==='fu'){if(!v('sentDate')){setF('sent',true);setF('sentDate',T)}else if(!v('f1Date'))setF('f1Date',T);else if(!v('f2Date'))setF('f2Date',T);else if(!v('callDate'))setF('callDate',T);else setF('priceFU',T)}
+  if(k==='rep'){setF('replied',true);if(!v('replyDate'))setF('replyDate',T);$('#f_replyType').focus();toast('Choisissez le type de réponse, puis Enregistrer');return}
+  if(k==='demo'){$('#f_demoDate').focus();$('#f_demoDate').showPicker?.();toast('Choisissez la date de la démo, puis Enregistrer');return}
+  if(k==='demod'){setF('demoDone',true);if(!v('demoDate'))setF('demoDate',T)}
+  if(k==='price')setF('priceDate',v('priceDate')||T);
+  if(k==='won')setF('outcome','Gagné (client)');
+  if(k==='lost')setF('outcome','Perdu');
+  if(k==='later'){setF('outcome','Pas maintenant');if(!v('recontactDate'))setF('recontactDate',addDays(T,90));$('#f_recontactDate').focus();toast('Date de recontact proposée dans 3 mois : ajustez, puis Enregistrer');return}
+  submit();
+ });
+ $('#lAdd')?.addEventListener('click',()=>{const s=$('#lS').value.trim()||($('#lM').value?'Courriel : '+mailName($('#lM').value):'');if(!s){$('#lS').focus();return}const n=formData(p);n.log=[...(p.log||[]),{d:$('#lD').value||T,t:$('#lT').value,s,...($('#lM').value?{em:$('#lM').value}:{})}];save(curId,n,{msg:'Interaction ajoutée'}).then(()=>openP(curId))});
+ $('#logL')?.addEventListener('click',e=>{const b=e.target.closest('[data-dl]');if(!b)return;const n={...p,log:(p.log||[]).filter((_,i)=>i!==+b.dataset.dl)};save(curId,n,{log:false,msg:'Interaction supprimée'}).then(()=>openP(curId))});
+ const del=$('#pDel');if(del)del.onclick=async()=>{if(del.dataset.c!=='1'){del.dataset.c='1';del.textContent='Confirmer la suppression';return}
+  const id=curId,old=P.get(id);try{await db.doc('prospects/'+id).delete();P.delete(id);dlg.close();render();toast('Prospect supprimé',()=>{P.set(id,old);render();write(id,old)})}catch(e){toast(errMsg(e))}};
+}
+function submit(){
+ const id=curId,base=id?P.get(id):{log:[]};const n=formData(base);
+ if(!n.name){$('#f_name').focus();toast("Inscrivez le nom de l'établissement");return}
+ const em=(n.email||'').toLowerCase();
+ if(em){const dup=[...P.entries()].find(([k,p])=>k!==id&&(p.email||'').toLowerCase()===em);if(dup&&!n._dupOk)toast('Attention : ce courriel existe déjà chez '+dup[1].name)}
+ const nid=id||newId();
+ if(!id)n.log=[{d:today(),t:'Note',s:'Prospect ajouté'}];
+ save(nid,n,{msg:id?'Enregistré':'Prospect ajouté'});
+ if(id)openP(nid);else dlg.close();
+}
+function newId(){let m=0;for(const k of P.keys()){const x=/^P(\d+)$/.exec(k);if(x)m=Math.max(m,+x[1])}return 'P'+String(m+1).padStart(3,'0')}
+$('#bAdd').onclick=()=>openP(null);
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+// ---------- import / export ----------
+let XL=null;
+function loadXL(){return XL||(XL=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{XL=null;rej()};document.head.append(s)}))}
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/\(auto\)/g,'').replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
+const HMAP={};
+const addH=(k,...h)=>h.forEach(x=>HMAP[norm(x)]=k);
+addH('name','Établissement','Etablissement','Nom','Clinique','Entreprise','Organisation','Organization','Company','Nom de la clinique');
+addH('network','Réseau');addH('priority','Priorité');addH('province','Province','Prov.','Prov','Province / territoire','État');addH('phone','Tél','Tél','Téléphone 1','Numéro de téléphone','Telephone');addH('notes','Commentaire','Remarques','Note');addH('contact','Prénom et nom','Personne-ressource','Responsable');addH('city','Ville / région','Ville','Région','City');
+addH('email','Courriel professionnel','Courriel','Email','E-mail','Adresse courriel','Courriel 1');addH('role','Fonction / destinataire','Fonction','Titre','Destinataire');
+addH('contact','Personne contact','Contact','Nom du contact');addH('contactTitle','Titre du contact');addH('decider','Décideur identifié','Décideur identifié (nom + titre)');addH('volume','Volume / taille');addH('objection','Objection principale');addH('lossReason','Raison de perte');addH('phone','Téléphone','Tel','Tél.','Phone');
+addH('sent','Courriel 1 envoyé','Envoyé','Statut','Statut envoi');addH('sentDate',"Date envoi courriel 1","Date d'envoi","Date d'envoi du courriel 1",'Date envoi');
+addH('f1Date','Date relance 1');addH('f2Date','Date relance 2');addH('callDate','Date appel final');addH('replied','A répondu','Répondu');addH('replyDate','Date de réponse');
+addH('replyType','Type de réponse');addH('demoDate','Date démo','Date de la démo');addH('demoDone','Démo faite');addH('priceDate','Date envoi prix / offre',"Date d'envoi du prix / offre");
+addH('priceFU',"Dernière relance de l'offre");addH('value','Valeur estimée','Valeur annuelle estimée ($)','Valeur annuelle estimée');addH('outcome','Résultat final','Résultat');addH('recontactDate','Date à recontacter');
+addH('remindDate','Date prochaine action (manuelle)','Date de cette action');addH('remindNote','Prochaine action (manuelle)');addH('notes','Notes de suivi','Notes','Commentaires');addH('qualification','Qualification');addH('consent','Autorisation (LCAP)','LCAP');
+addH('source','Source publique (URL)','Source','URL');addH('caution','Note / précautions','Précautions');addH('researchDate','Date de recherche');
+const toYmd=v=>{if(v==null||v==='')return '';if(v instanceof Date){return ymd(new Date(v.getTime()+12*36e5))}
+ if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Date.UTC(1899,11,30)+v*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
+ const s=String(v).trim();let m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);if(m)return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);m=/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/.exec(s);if(m)return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);return ''};
+const truthy=v=>/^(oui|ok|yes|y|x|vrai|true|1|envoy)/i.test(String(v??'').trim());
+let IMP=null;
+function bindTools(){
+ $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const out=$('#impOut');out.innerHTML='<p class="muted">Lecture du fichier…</p>';
+  try{const X=await loadXL();const wb=X.read(await f.arrayBuffer(),{cellDates:true});
+   const guess=wb.SheetNames.find(n=>n==='Suivi prospects')||wb.SheetNames.find(n=>X.utils.sheet_to_json(wb.Sheets[n],{header:1}).slice(0,15).some(r=>r.filter(c=>HMAP[norm(c)]).length>=2))||wb.SheetNames[0];
+   IMP={X,wb,f};showMap(guess)}
+  catch(err){out.innerHTML='<p class="chip red">Fichier illisible. Enregistrez-le en .xlsx ou .csv et réessayez.</p>'}
+ };
+ function cancelImp(){IMP=null;$('#impOut').innerHTML='';$('#imp').value=''}
+ function showMap(sheet){
+  const{X,wb}=IMP,out=$('#impOut');const rows=X.utils.sheet_to_json(wb.Sheets[sheet],{header:1,defval:'',raw:true});
+  let hi=rows.findIndex((r,i)=>i<15&&r.filter(c=>HMAP[norm(c)]).length>=2);if(hi<0)hi=rows.findIndex(r=>r.filter(c=>String(c).trim()).length>=2);if(hi<0)hi=0;
+  Object.assign(IMP,{sheet,rows,hi});
+  const hdr=rows[hi]||[],used=new Set();
+  const sample=i=>rows.slice(hi+1).map(r=>r[i]).filter(v=>v!==''&&v!=null).slice(0,2).map(v=>v instanceof Date?ymd(v):String(v)).join(' · ');
+  const fo=F.filter(f=>f[2]!=='mail').map(f=>[f[0],f[1]]);
+  out.innerHTML=`<div class="note" style="background:var(--tlbg);display:block"><h3 style="margin-top:0">1. Associez les colonnes du fichier</h3>
+  ${wb.SheetNames.length>1?`<label style="max-width:360px">Feuille du classeur<select id="impSh">${opt(wb.SheetNames,sheet)}</select></label>`:''}
+  <p class="muted">${Math.max(0,rows.length-hi-1)} lignes sous l'en-tête (ligne ${hi+1}). J'ai deviné les correspondances : corrigez-les au besoin, ou choisissez « Ignorer ».</p>
+  <div class="scroll"><table><thead><tr><th>Colonne du fichier</th><th>Exemple</th><th>Champ dans l'app</th></tr></thead><tbody>${hdr.map((h,i)=>{let k=HMAP[norm(h)]||'';if(used.has(k))k='';if(k)used.add(k);return `<tr style="cursor:default"><td><b>${esc(String(h||'(sans titre)'))}</b></td><td><small>${esc(sample(i).slice(0,70))}</small></td><td><select data-col="${i}">${opt(fo,k,'— Ignorer —')}</select></td></tr>`}).join('')}</tbody></table></div>
+  <h3>2. Valeurs à appliquer aux nouveaux prospects (si la colonne est vide)</h3>
+  <div class="g"><label>Priorité<select id="dPrio">${opt(PRIOS,'','(aucune)')}</select></label><label>Province<select id="dProv">${opt(PROVS,'','(aucune)')}</select></label>
+  <label class="chk"><input type="checkbox" id="dSent"> Déjà contactés (1er courriel envoyé)</label><label>Date d'envoi du 1er courriel<input type="date" id="dDate"></label></div>
+  <label class="chk"><input type="checkbox" id="dUpd" checked> Mettre à jour les prospects déjà présents (même courriel, ou même nom et ville)</label>
+  <div class="qa"><button class="pri" id="impPrev">3. Voir l'aperçu</button><button id="impNo">Annuler</button></div></div><div id="impPv"></div>`;
+  $('#impSh')?.addEventListener('change',e=>showMap(e.target.value));
+  $('#impNo').onclick=cancelImp;$('#impPrev').onclick=previewImp;
+ }
+ function previewImp(){
+  const map=[...document.querySelectorAll('[data-col]')].map(x=>[+x.dataset.col,x.value]).filter(x=>x[1]);
+  if(!map.some(x=>x[1]==='name'||x[1]==='email')){toast('Associez au moins une colonne à Établissement ou à Courriel');return}
+  const D={priority:$('#dPrio').value,province:$('#dProv').value,sent:$('#dSent').checked,sentDate:$('#dDate').value,upd:$('#dUpd').checked};
+  const recs=IMP.rows.slice(IMP.hi+1).map(r=>{const o={};for(const[i,k]of map){if(o[k]!=null&&o[k]!=='')continue;let v=r[i];const t=FK[k][2];
+    if(t==='date')v=toYmd(v);else if(t==='bool')v=truthy(v)?true:'';else if(t==='num')v=v===''?'':+String(v).replace(/[^\d.,-]/g,'').replace(',','.')||'';else v=v instanceof Date?ymd(v):String(v??'').trim();
+    if(v!==''&&v!=null)o[k]=v}return o}).filter(o=>o.name||o.email);
+  for(const o of recs)if(o.province){const v=norm(o.province);const m=PROVS.find(([c,l])=>norm(c)===v||norm(l)===v||norm(l.split(' – ')[1]||'')===v);if(m)o.province=m[0]}
+  const byE=new Map([...P.entries()].filter(([,p])=>p.email).map(([id,p])=>[p.email.toLowerCase(),id]));
+  const byN=new Map([...P.entries()].map(([id,p])=>[norm(p.name)+'|'+norm(p.city),id]));
+  const seen=new Set();let add=[],upd=[],skip=0;
+  for(const o of recs){if(!o.name)o.name=o.email;const key=(o.email||'').toLowerCase()||norm(o.name)+'|'+norm(o.city);if(seen.has(key)){skip++;continue}seen.add(key);
+   const id=(o.email&&byE.get(o.email.toLowerCase()))||byN.get(norm(o.name)+'|'+norm(o.city));
+   if(id){const p=P.get(id);const ch=Object.keys(o).filter(k=>String(p[k]??'')!==String(o[k]));if(ch.length&&D.upd)upd.push([id,o]);else skip++}
+   else{if(!o.priority&&D.priority)o.priority=D.priority;if(!o.province&&D.province)o.province=D.province;if(D.sent){o.sent=true;if(!o.sentDate&&D.sentDate)o.sentDate=D.sentDate}add.push(o)}}
+  const pv=$('#impPv');const f=IMP.f;
+  pv.innerHTML=`<div class="note" style="background:var(--tlbg)"><p><b>${add.length}</b> nouveaux prospects, <b>${upd.length}</b> à mettre à jour, ${skip} déjà identiques, en double dans le fichier ou non mis à jour.</p><button class="pri" id="impGo"${add.length+upd.length?'':' disabled'}>Importer</button></div>
+  <div class="pv">${add.slice(0,60).map(o=>'<div>+ '+esc(o.name)+(o.city?' · '+esc(o.city):'')+(o.email?' · '+esc(o.email):'')+'</div>').join('')}${add.length>60?`<div>… et ${add.length-60} autres</div>`:''}${upd.slice(0,40).map(([id,o])=>'<div>↻ '+esc(P.get(id).name)+' : '+esc(Object.keys(o).map(k=>FK[k][1]).join(', '))+'</div>').join('')}</div>`;
+  pv.scrollIntoView({behavior:'smooth',block:'nearest'});
+  $('#impGo').onclick=async()=>{const b=$('#impGo');b.disabled=true;let i=0,err=0;const tot=add.length+upd.length;
+   for(const o of add){const id=newId();P.set(id,{});try{await save(id,{sent:false,...o,log:[{d:today(),t:'Note',s:'Importé de '+f.name}]},{undo:false,log:false})}catch{err++}b.textContent=++i+' / '+tot;await new Promise(r=>setTimeout(r,60))}
+   for(const[id,o]of upd){try{await save(id,{...P.get(id),...o},{undo:false})}catch{err++}b.textContent=++i+' / '+tot;await new Promise(r=>setTimeout(r,60))}
+   IMP=null;$('#impOut').innerHTML=`<p><b>Import terminé :</b> ${tot-err} prospects enregistrés${err?', '+err+' en erreur':''}.</p>`;$('#imp').value='';render()};
+ }
+ const rowsOut=()=>{const L=list().sort((a,b)=>a.id.localeCompare(b.id));return L.map(r=>{const o={'ID':r.id};for(const[k,l,t]of F)o[l]=t==='bool'?(r.p[k]?'Oui':''):t==='mail'?(r.p[k]?mailName(r.p[k]):''):(r.p[k]??'');o['Étape']=r.s;o['Prochaine action']=r.n.a;o['Date prochaine action']=r.n.d;o['Alerte']=r.al;o['Dernier contact']=r.lc;o['Score']=r.sc;o['Température']=r.tp;o['Probabilité']=PROB[r.s]||0;return o})};
+ $('#exp').onclick=async()=>{if(!dl){toast("Le téléchargement n'est pas offert ici. Utilisez « Copier ».");return}
+  try{const X=await loadXL();const wb=X.utils.book_new();const ws=X.utils.json_to_sheet(rowsOut());ws['!cols']=Object.keys(rowsOut()[0]||{}).map(()=>({wch:18}));X.utils.book_append_sheet(wb,ws,'Prospects');
+   const J=[];for(const[id,p]of P)for(const e of p.log||[])J.push({Date:e.d,ID:id,'Établissement':p.name,Type:e.t,'Résumé':e.s});J.sort((a,b)=>(b.Date||'').localeCompare(a.Date||''));X.utils.book_append_sheet(wb,X.utils.json_to_sheet(J.length?J:[{Date:'',ID:'','Établissement':'',Type:'','Résumé':''}]),'Journal');
+   const buf=X.write(wb,{type:'array',bookType:'xlsx'});await dl.save({filename:'Suivi_prospects_iColoPrep_'+today()+'.xlsx',data:new Uint8Array(buf)});toast('Fichier téléchargé')}
+  catch(e){toast(e&&e.code==='declined'?'Téléchargement annulé':'Échec du téléchargement')}};
+ $('#cpy').onclick=async()=>{const R=rowsOut();if(!R.length)return;const h=Object.keys(R[0]);const txt=[h.join('\t'),...R.map(o=>h.map(k=>String(o[k]??'').replace(/[\t\n\r]+/g,' ')).join('\t'))].join('\n');try{await navigator.clipboard.writeText(txt);toast('Copié : collez dans une feuille Excel vide')}catch{toast('La copie a été refusée par le navigateur')}};
+ $('#pwGo').onclick=async()=>{const a=$('#pw1').value,b=$('#pw2').value;if(a.length<8)return toast('Au moins 8 caractères');if(a!==b)return toast('Les deux mots de passe diffèrent');const{error}=await sb.auth.updateUser({password:a});toast(error?'Échec : '+error.message:'Mot de passe changé');if(!error){$('#pw1').value=$('#pw2').value=''}};
+ $('#cfgSave').onclick=async()=>{const c={...cfg};document.querySelectorAll('[data-cfg]').forEach(i=>c[i.dataset.cfg]=i.dataset.cfg==='avgValue'?Math.max(0,parseInt(i.value)||0):Math.max(0,Math.min(60,parseInt(i.value)||0)));try{await db.doc('config/settings').set(c);cfg=c;render();toast('Délais enregistrés')}catch(e){toast(errMsg(e))}};
+}
+
+// ---------- boot (Supabase) ----------
+let sb=null,ME='';
+function makeDb(){
+ const fail=e=>{throw{code:'unavailable',message:e.message||String(e)}};
+ return{
+  doc(path){const[col,id]=path.split('/');const tbl=col==='config'?'settings':col;return{
+   async set(d){const{error}=await sb.from(tbl).upsert({id,data:d,updated_at:new Date().toISOString()});if(error)fail(error)},
+   async delete(){const{error}=await sb.from(tbl).delete().eq('id',id);if(error)fail(error)},
+   onSnapshot(f,err){sb.from(tbl).select('id,data').eq('id',id).maybeSingle().then(({data,error})=>{if(error)return err&&err(error);f({id,exists:!!data,data:()=>data&&data.data,metadata:{fromCache:false}})})}}},
+  collection(tbl){const keys=new Set();return{onSnapshot(f,err){
+   const load=async()=>{let all=[],from=0;for(;;){const{data,error}=await sb.from(tbl).select('id,data').order('id').range(from,from+999);if(error)throw error;all=all.concat(data);if(data.length<1000)break;from+=1000}return all};
+   const full=rows=>{const seen=new Set(rows.map(r=>r.id));const ch=rows.map(r=>({type:'added',doc:{id:r.id,data:()=>r.data}}));for(const id of keys)if(!seen.has(id))ch.push({type:'removed',doc:{id}});keys.clear();seen.forEach(k=>keys.add(k));f({docChanges:()=>ch,metadata:{fromCache:false}})};
+   load().then(rows=>{full(rows);
+    sb.channel(tbl+'-live').on('postgres_changes',{event:'*',schema:'public',table:tbl},p=>{const del=p.eventType==='DELETE';const id=(del?p.old:p.new).id;del?keys.delete(id):keys.add(id);f({docChanges:()=>[{type:del?'removed':'modified',doc:{id,data:()=>p.new&&p.new.data}}],metadata:{fromCache:false}})}).subscribe();
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)load().then(full).catch(()=>{})});
+   }).catch(e=>err&&err(e))}}}
+ };
+}
+dl={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return{status:'saved'}}};
+function loginView(msg){
+ $('#nav').hidden=true;$('#bAdd').hidden=true;$('#bOut').hidden=true;$('#who').textContent='';$('#sub').textContent='Connexion requise';
+ $('#main').innerHTML=`<form id="lg" style="max-width:420px;margin:30px auto"><h2>Connexion</h2><p class="muted">Utilisez le courriel et le mot de passe que l'administrateur vous a donnés.</p>
+ <label>Courriel<input type="email" id="lgE" autocomplete="username" required></label><br><label>Mot de passe<input type="password" id="lgP" autocomplete="current-password" required></label><br>
+ <button class="pri" style="width:100%">Se connecter</button><p id="lgM" class="muted"></p></form>`;
+ if(msg)$('#lgM').textContent=msg;
+ $('#lg').onsubmit=async e=>{e.preventDefault();$('#lgM').textContent='Connexion…';const{data,error}=await sb.auth.signInWithPassword({email:$('#lgE').value.trim(),password:$('#lgP').value});if(error){$('#lgM').textContent='Courriel ou mot de passe invalide.';return}start(data.session)};
+}
+let started=false;
+function start(session){
+ if(started)return;started=true;ME=session.user.email||'';
+ $('#nav').hidden=false;$('#bAdd').hidden=false;$('#bOut').hidden=false;$('#who').textContent=ME;
+ $('#main').innerHTML='<p class="empty">Chargement…</p>';
+ db=makeDb();
+ const tm=setTimeout(()=>{if(!ready)$('#main').innerHTML='<p class="empty">Les données ne répondent pas encore. Vérifiez votre connexion Internet.</p>'},10000);
+ db.doc('config/settings').onSnapshot(s=>{if(s.exists){cfg={...DEF,...s.data()};render()}},()=>{});
+ db.collection('emails').onSnapshot(s=>{for(const ch of s.docChanges()){const id=ch.doc.id;if(ch.type==='removed')E.delete(id);else E.set(id,ch.doc.data())}if(ready)render()},()=>{});
+ db.collection('prospects').onSnapshot(s=>{for(const ch of s.docChanges()){const id=ch.doc.id;if(ch.type==='removed')P.delete(id);else P.set(id,ch.doc.data())}clearTimeout(tm);ready=true;render()},
+  e=>{clearTimeout(tm);$('#main').innerHTML='<p class="empty">Impossible de lire les données. Reconnectez-vous ou vérifiez la configuration.</p>'});
+}
+$('#bOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+(async()=>{
+ const C=window.APP_CONFIG||{};
+ if(!window.supabase||!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY||/COLLEZ/.test(C.SUPABASE_URL)){$('#main').innerHTML='<p class="empty">Configuration manquante : inscrivez l\'adresse et la clé publique Supabase dans le fichier config.js.</p>';$('#nav').hidden=true;$('#sub').textContent='';return}
+ sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+ const{data:{session}}=await sb.auth.getSession();
+ session?start(session):loginView();
+ sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'){location.reload()}});
+})();
+}
+</script>
+</body>
+</html>
